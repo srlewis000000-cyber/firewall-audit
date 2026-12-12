@@ -1,54 +1,41 @@
 # Firewall Audit Tool
 
-A PowerShell script that pulls all Windows Firewall rules and spits out a color-coded HTML report so you can see what's going on with your firewall at a glance.
+A PowerShell script that reads every Windows Firewall rule and writes a color-coded HTML report, so risky rules stand out.
 
-## Why I Built This
+## What it does
 
-I was taking CIS 350 (Operating Systems and Networks) and we were talking about how Windows Firewall works under the hood. I realized I had no idea what rules were actually running on my own machine. Turns out there are like 300+ rules on a default Windows install and some of them are pretty wide open. So I wrote this to audit them automatically and flag anything that looks sketchy.
+The script gets every rule with `Get-NetFirewallRule`, then pulls each rule's port filter (`Get-NetFirewallPortFilter`) and address filter (`Get-NetFirewallAddressFilter`). Each rule is checked against basic criteria and flagged:
 
-## What It Does
+- **Red (Concern):** inbound allow rules from any source on all ports. Look at these first.
+- **Yellow (Review):** disabled rules, inbound rules that allow all protocols, and inbound allow rules from any source on specific ports.
+- **Green (OK):** outbound rules, rules limited to specific remote addresses, and other rules that look properly scoped.
 
-The script grabs every firewall rule using PowerShell's `Get-NetFirewallRule` cmdlet, then for each one it also pulls the port filter and address filter info. It checks each rule against some basic security criteria and flags them:
+The HTML report has summary counts at the top and a full table of every rule.
 
-- **Red (Concern)**: Inbound rules that allow traffic from any source, especially on all ports. These are the ones you want to look at first.
-- **Yellow (Review)**: Disabled rules (why are they off?), rules allowing all protocols inbound, or inbound allow rules from any source on specific ports.
-- **Green (OK)**: Rules that look properly configured, outbound rules, rules with specific remote addresses, etc.
+## How to run it
 
-Then it generates an HTML file you can open in any browser with a summary dashboard at the top and a full color-coded table of every rule.
+Run PowerShell as Administrator so the script can read all rules:
 
-## How to Run It
-
-You need PowerShell (comes with Windows) and ideally admin privileges to see all the rules.
-
-1. Open PowerShell as Administrator (right-click, Run as Administrator)
-2. Navigate to wherever you saved the script
-3. Run it:
+1. Right-click PowerShell and choose **Run as Administrator**
+2. Go to the folder with the script
+3. Run:
 
 ```powershell
 .\audit-firewall.ps1
 ```
 
-4. It outputs `firewall_report.html` in the current directory
-5. Open that file in your browser
+4. Open `firewall_report.html`, written to the current folder, in a browser
 
-If you don't run as admin, it might not be able to read all the rules or might error out. The script will tell you if that happens.
+Without admin rights, some rules may not be readable. The script prints a message if that happens.
 
-## Sample Output
+## Sample output
 
-Check out `sample_report.html` in this repo to see what the report looks like. I included it so you don't have to run the script just to see the output format.
+`sample_report.html` shows the report format without running the script. Each row lists the rule name, direction, action, protocol, ports, remote address and whether it's enabled.
 
-The report has:
-- Summary boxes at the top showing total rules and how many are flagged in each category
-- A big table with every rule, color coded by risk level
-- Each row shows the rule name, direction, action, protocol, ports, remote address, and whether it's enabled
+## Notes
 
-## What I Learned
-
-- Windows has WAY more firewall rules than I expected, even on a fresh install
-- A lot of the default rules are pretty permissive, especially for things like network discovery and file sharing
-- PowerShell's firewall cmdlets are actually pretty powerful but the documentation is kind of scattered
-- Getting port and address filters requires separate cmdlet calls for each rule, which is why the script takes a few seconds to run
-- Color coding makes security audit data so much easier to read than just raw text output
+- A default Windows install has hundreds of firewall rules, and some built-in ones (network discovery, file sharing) are broad.
+- Port and address filters need a separate cmdlet call per rule, so the script takes a few seconds.
 
 ## Requirements
 
