@@ -1,0 +1,7 @@
+# generated report output
+firewall_report.html
+
+# powershell temp stuff
+*.tmp
+*.log
+*.bak
